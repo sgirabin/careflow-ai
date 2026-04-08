@@ -1,8 +1,8 @@
 # CareFlow AI
 
-Hackathon-ready multi-agent care coordination workflow assistant.
+Multi-agent care coordination workflow assistant.
 
-## Why this project is strong
+## About
 CareFlow AI turns one natural-language request into a coordinated workflow across scheduling, reminders, notes, and persistent history. It is intentionally narrow enough to demo reliably, but broad enough to prove multi-agent orchestration, tool use, database state, and API deployment.
 
 ## What is included
