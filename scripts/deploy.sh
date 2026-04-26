@@ -14,8 +14,16 @@ if ! gcloud artifacts repositories describe "$REPO_NAME" --location="$REGION" >/
 fi
 IMAGE_URI="$REGION-docker.pkg.dev/$PROJECT_ID/$REPO_NAME/$IMAGE_NAME:latest"
 gcloud builds submit --tag "$IMAGE_URI" .
-gcloud run deploy "$SERVICE_NAME" --image "$IMAGE_URI" --region "$REGION" --platform managed --allow-unauthenticated --memory 512Mi --cpu 1 --max-instances 2 --set-env-vars "ENV=prod"
+ENV_VARS="ENV=prod"
+ENV_VARS="$ENV_VARS,GOOGLE_CALENDAR_ENABLED=${GOOGLE_CALENDAR_ENABLED:-false}"
+ENV_VARS="$ENV_VARS,GOOGLE_CALENDAR_ID=${GOOGLE_CALENDAR_ID:-primary}"
+ENV_VARS="$ENV_VARS,TELEGRAM_ENABLED=${TELEGRAM_ENABLED:-false}"
+if [[ -n "${TELEGRAM_BOT_TOKEN:-}" ]]; then ENV_VARS="$ENV_VARS,TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"; fi
+if [[ -n "${TELEGRAM_CHAT_ID:-}" ]]; then ENV_VARS="$ENV_VARS,TELEGRAM_CHAT_ID=$TELEGRAM_CHAT_ID"; fi
+if [[ -n "${GOOGLE_CALENDAR_CREDENTIALS_FILE:-}" ]]; then ENV_VARS="$ENV_VARS,GOOGLE_CALENDAR_CREDENTIALS_FILE=$GOOGLE_CALENDAR_CREDENTIALS_FILE"; fi
+gcloud run deploy "$SERVICE_NAME" --image "$IMAGE_URI" --region "$REGION" --platform managed --allow-unauthenticated --memory 512Mi --cpu 1 --max-instances 2 --set-env-vars "$ENV_VARS"
 SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" --region "$REGION" --format='value(status.url)')
 echo "Open: $SERVICE_URL"
 echo "Swagger: $SERVICE_URL/docs"
 echo "Seed demo: curl -X POST $SERVICE_URL/seed-demo"
+echo "MCP tools: $SERVICE_URL/api/v1/mcp/tools"

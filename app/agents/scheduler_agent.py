@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from app.tools.calendar_tool import create_calendar_event
 from app.tools.db_tool import log_action
 class SchedulerAgent:

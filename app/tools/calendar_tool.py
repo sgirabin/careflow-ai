@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from sqlalchemy.orm import Session
 from app.models import Appointment
 def create_calendar_event(db:Session,dependent_id:int,title:str,start_time:str,end_time:str|None=None):

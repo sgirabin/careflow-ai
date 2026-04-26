@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from sqlalchemy.orm import Session
 from app.models import Note
 def save_note(db:Session,dependent_id:int|None,title:str,content:str):

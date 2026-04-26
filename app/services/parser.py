@@ -35,9 +35,11 @@ def _extract_tasks(text:str, appointment_time:str):
 def _extract_note(original_prompt:str):
     for pattern in [r'save note (.+)', r'questions? for the doctor[:\- ]+(.+)', r'ask about (.+)']:
         m=re.search(pattern, original_prompt, flags=re.IGNORECASE)
-        if m: return {'title':'Doctor questions','content':m.group(1).strip()}
+        if m:
+            content=re.split(r',?\s+and notify me\b|,?\s+notify me\b|,?\s+send (?:me )?(?:a )?telegram\b',m.group(1).strip(),flags=re.IGNORECASE)[0].strip(' ,.')
+            return {'title':'Doctor questions','content':content}
     return None
 def parse_prompt(prompt:str)->dict:
     normalized=' '.join(prompt.strip().split())
     text=normalized.lower(); start_time=_extract_datetime(text)
-    return {'dependent_name':_guess_dependent(text),'appointment':{'title':_guess_title(text),'start_time':start_time},'tasks':_extract_tasks(text,start_time),'note':_extract_note(normalized)}
+    return {'dependent_name':_guess_dependent(text),'appointment':{'title':_guess_title(text),'start_time':start_time},'tasks':_extract_tasks(text,start_time),'note':_extract_note(normalized),'notify_telegram': any(word in text for word in ['telegram','notify me','send message'])}

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from app.tools.task_tool import create_task
 from app.tools.db_tool import log_action
 class TaskAgent:

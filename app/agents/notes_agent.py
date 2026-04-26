@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from app.tools.notes_tool import save_note
 from app.tools.db_tool import log_action
 class NotesAgent:

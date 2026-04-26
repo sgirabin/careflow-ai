@@ -1,1 +1,97 @@
-<!doctype html><html><head><meta charset="utf-8" /><title>{{ app_name }}</title><style>body{font-family:Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}.wrap{max-width:980px;margin:0 auto;padding:32px 20px}.card{background:#111827;border-radius:16px;padding:20px;margin-bottom:20px;border:1px solid #334155}textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #475569;background:#020617;color:#fff}button{background:#2563eb;color:#fff;border:0;padding:12px 18px;border-radius:10px;cursor:pointer}.muted{color:#94a3b8}pre{background:#020617;padding:12px;border-radius:10px;overflow:auto;white-space:pre-wrap}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}a{color:#93c5fd}.pill{display:inline-block;padding:6px 10px;background:#1e293b;border-radius:999px;margin-right:8px}</style></head><body><div class="wrap"><h1>{{ app_name }}</h1><p class="muted">Multi-agent caregiver workflow demo with API, history, and action logs.</p><div class="card"><div class="pill">Demo user_id: 1</div><div class="pill">Dependents: mom, dad</div><p><a href="/docs">Swagger</a> · <a href="/api/v1/history/1">History API</a> · <a href="/health">Health</a></p></div><div class="row"><div class="card"><h3>1) Seed demo data</h3><button onclick="seed()">Seed now</button><pre id="seedResult">Not seeded in this browser session yet.</pre></div><div class="card"><h3>2) Example prompts</h3><ul><li>Schedule mom cardiology follow-up on 2026-04-12 09:00, remind me to bring insurance card, save note ask about dizziness and medication side effects</li><li>Schedule dad blood test next Friday morning, remind me to prepare meds list</li></ul></div></div><div class="card"><h3>3) Run workflow</h3><label>Prompt</label><textarea id="prompt" rows="5">Schedule mom cardiology follow-up on 2026-04-12 09:00, remind me to bring insurance card, save note ask about dizziness and medication side effects</textarea><br/><br/><button onclick="runWorkflow()">Run workflow</button><pre id="workflowResult">No workflow run yet.</pre></div></div><script>async function seed(){const r=await fetch('/seed-demo',{method:'POST'});document.getElementById('seedResult').textContent=JSON.stringify(await r.json(),null,2)} async function runWorkflow(){const payload={user_id:1,prompt:document.getElementById('prompt').value};const r=await fetch('/api/v1/workflows/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});document.getElementById('workflowResult').textContent=JSON.stringify(await r.json(),null,2)}</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ app_name }}</title>
+  <style>
+    :root{--bg:#f6f7f9;--ink:#172026;--muted:#63717d;--panel:#fff;--line:#d9e0e6;--accent:#0f766e;--accent2:#7c2d12;--soft:#eef6f5;--bad:#b42318;--ok:#087443}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif} button,textarea,input{font:inherit}
+    header{border-bottom:1px solid var(--line);background:#fff} .top{max-width:1240px;margin:0 auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1{font-size:24px;margin:0} h2{font-size:16px;margin:0 0 12px} h3{font-size:14px;margin:0 0 8px}.muted{color:var(--muted)}
+    main{max-width:1240px;margin:0 auto;padding:22px;display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}.wide{grid-column:1/-1}
+    textarea{width:100%;min-height:144px;border:1px solid var(--line);border-radius:6px;padding:12px;resize:vertical;background:#fff;color:var(--ink)} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.actions{margin-top:12px}
+    button{border:1px solid var(--accent);background:var(--accent);color:white;border-radius:6px;padding:9px 13px;cursor:pointer;min-height:38px} button.secondary{background:#fff;color:var(--accent)} button.warn{border-color:var(--accent2);background:var(--accent2)}
+    button:disabled{opacity:.55;cursor:not-allowed}.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 9px;background:#fff;color:var(--muted);font-size:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    pre{margin:0;background:#101820;color:#e7edf2;border-radius:6px;padding:12px;overflow:auto;white-space:pre-wrap;max-height:360px;font-size:12px}.list{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:6px;padding:10px;background:#fff}.tool{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}.status{font-size:12px;color:var(--ok)}.status.failed{color:var(--bad)}
+    .timeline{counter-reset:step}.step{position:relative;padding-left:34px}.step:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:10px;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:700}
+    @media (max-width:900px){main{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <div>
+        <h1>{{ app_name }}</h1>
+        <div class="muted">MCP-native care coordination console</div>
+      </div>
+      <div class="row">
+        <span class="pill">Demo user_id: 1</span>
+        <span class="pill">External tools: Google Calendar + Telegram</span>
+        <a href="/docs">Swagger</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Request Composer</h2>
+      <textarea id="prompt">Schedule mom cardiology follow-up on 2026-05-12 09:00, remind me to bring insurance card, save note ask about dizziness and medication side effects, and notify me on Telegram</textarea>
+      <div class="row actions">
+        <button onclick="seed()">Seed demo</button>
+        <button class="secondary" onclick="plan()">Plan workflow</button>
+        <button class="warn" id="runBtn" onclick="runWorkflow()" disabled>Approve & Run</button>
+      </div>
+      <p class="muted">The workflow is planned first so the user can approve real-world tool calls before execution.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Parsed Plan Preview</h2>
+      <pre id="planOut">Plan a workflow to preview dependent context, intended tool calls, and approval requirements.</pre>
+    </section>
+
+    <section class="panel wide">
+      <div class="grid3">
+        <div>
+          <h2>Agent Timeline</h2>
+          <div id="timeline" class="list timeline"><div class="item muted">No workflow executed yet.</div></div>
+        </div>
+        <div>
+          <h2>MCP Tool Inspector</h2>
+          <div id="tools" class="list"><div class="item muted">Loading tools...</div></div>
+        </div>
+        <div>
+          <h2>Created Records</h2>
+          <pre id="records">No records yet.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Workflow Result</h2>
+      <pre id="workflowOut">No workflow run yet.</pre>
+    </section>
+
+    <section class="panel">
+      <h2>History & Audit</h2>
+      <div class="row actions">
+        <button class="secondary" onclick="loadHistory()">Refresh history</button>
+        <button class="secondary" onclick="loadAudit()">Refresh audit</button>
+      </div>
+      <pre id="historyOut">No history loaded.</pre>
+    </section>
+  </main>
+  <script>
+    let planned=false;
+    async function asJson(response){const data=await response.json(); if(!response.ok){throw new Error(JSON.stringify(data,null,2));} return data;}
+    function pretty(data){return JSON.stringify(data,null,2);}
+    async function seed(){document.getElementById('planOut').textContent=pretty(await asJson(await fetch('/seed-demo',{method:'POST'}))); await loadHistory(); await loadAudit();}
+    async function loadTools(){const data=await asJson(await fetch('/api/v1/mcp/tools')); document.getElementById('tools').innerHTML=data.tools.map(t=>`<div class="item tool"><div><h3>${t.name}</h3><div class="muted">${t.description}</div><div class="muted">Provider: ${t.provider}</div></div><span class="pill">${t.requires_approval?'approval':'read only'}</span></div>`).join('');}
+    async function plan(){const payload={user_id:1,prompt:document.getElementById('prompt').value}; const data=await asJson(await fetch('/api/v1/workflows/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})); planned=true; document.getElementById('runBtn').disabled=false; document.getElementById('planOut').textContent=pretty(data);}
+    async function runWorkflow(){if(!planned){await plan();} const payload={user_id:1,prompt:document.getElementById('prompt').value}; const data=await asJson(await fetch('/api/v1/workflows/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})); document.getElementById('workflowOut').textContent=pretty(data); renderTimeline(data); document.getElementById('records').textContent=pretty(data.created_records || {}); await loadHistory(); await loadAudit(data.workflow_id);}
+    function renderTimeline(data){const calls=data.mcp_tool_calls || []; document.getElementById('timeline').innerHTML=calls.map(c=>`<div class="item step"><h3>${c.agent} -> ${c.tool}</h3><div class="status ${c.status==='failed'?'failed':''}">${c.status}</div><pre>${pretty(c.output)}</pre></div>`).join('') || '<div class="item muted">No tool calls returned.</div>';}
+    async function loadHistory(){document.getElementById('historyOut').textContent=pretty(await asJson(await fetch('/api/v1/history/1')));}
+    async function loadAudit(workflowId){const qs=workflowId?`?workflow_id=${encodeURIComponent(workflowId)}`:''; document.getElementById('historyOut').textContent=pretty(await asJson(await fetch('/api/v1/audit'+qs)));}
+    loadTools();
+  </script>
+</body>
+</html>
