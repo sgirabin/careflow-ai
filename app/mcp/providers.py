@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Any
 
 import requests
@@ -10,6 +11,7 @@ from app.config import (
     GOOGLE_CALENDAR_CREDENTIALS_FILE,
     GOOGLE_CALENDAR_ENABLED,
     GOOGLE_CALENDAR_ID,
+    GOOGLE_CALENDAR_TOKEN_FILE,
     TELEGRAM_BOT_TOKEN,
     TELEGRAM_CHAT_ID,
     TELEGRAM_ENABLED,
@@ -23,6 +25,14 @@ from app.tools.task_tool import create_task
 
 def _provider_status(provider: str, mode: str, fallback_reason: str | None = None) -> dict[str, Any]:
     return {"provider": provider, "mode": mode, "fallback_reason": fallback_reason}
+
+
+def _safe_error(exc: Exception) -> str:
+    text = str(exc)
+    if TELEGRAM_BOT_TOKEN:
+        text = text.replace(TELEGRAM_BOT_TOKEN, "[redacted-token]")
+    text = re.sub(r"/bot[^/]+/", "/bot[redacted]/", text)
+    return text[:240]
 
 
 def get_patient_context(db: Session, user_id: int, dependent_name: str) -> dict[str, Any]:
@@ -73,13 +83,46 @@ def create_calendar_event_provider(
             "external_provider": _provider_status("sqlite_calendar", "fallback", "Google credentials file is not configured"),
         }
     try:
+        import json
+        from pathlib import Path
+
+        from google.auth.transport.requests import Request
+        from google.oauth2.credentials import Credentials
         from google.oauth2 import service_account
         from googleapiclient.discovery import build
 
-        credentials = service_account.Credentials.from_service_account_file(
-            GOOGLE_CALENDAR_CREDENTIALS_FILE,
-            scopes=["https://www.googleapis.com/auth/calendar.events"],
-        )
+        scopes = ["https://www.googleapis.com/auth/calendar.events"]
+        credential_path = Path(GOOGLE_CALENDAR_CREDENTIALS_FILE)
+        credential_info = json.loads(credential_path.read_text())
+        if credential_info.get("type") == "service_account":
+            credentials = service_account.Credentials.from_service_account_file(
+                GOOGLE_CALENDAR_CREDENTIALS_FILE,
+                scopes=scopes,
+            )
+        elif "web" in credential_info or "installed" in credential_info:
+            token_path = Path(GOOGLE_CALENDAR_TOKEN_FILE)
+            if not token_path.exists():
+                return {
+                    **local_result,
+                    "external_provider": _provider_status(
+                        "sqlite_calendar",
+                        "fallback",
+                        f"OAuth client credentials need a token file. Run: python scripts/google_calendar_auth.py. Expected token file: {GOOGLE_CALENDAR_TOKEN_FILE}",
+                    ),
+                }
+            credentials = Credentials.from_authorized_user_file(str(token_path), scopes)
+            if credentials.expired and credentials.refresh_token:
+                credentials.refresh(Request())
+                token_path.write_text(credentials.to_json())
+        elif credential_info.get("type") == "authorized_user":
+            credentials = Credentials.from_authorized_user_file(GOOGLE_CALENDAR_CREDENTIALS_FILE, scopes)
+            if credentials.expired and credentials.refresh_token:
+                credentials.refresh(Request())
+        else:
+            return {
+                **local_result,
+                "external_provider": _provider_status("sqlite_calendar", "fallback", "Unsupported Google credential JSON type"),
+            }
         service = build("calendar", "v3", credentials=credentials, cache_discovery=False)
         start_dt = dt.datetime.fromisoformat(start_time.replace("Z", "+00:00"))
         if end_time:
@@ -102,7 +145,7 @@ def create_calendar_event_provider(
     except Exception as exc:
         return {
             **local_result,
-            "external_provider": _provider_status("sqlite_calendar", "fallback", str(exc)),
+            "external_provider": _provider_status("sqlite_calendar", "fallback", _safe_error(exc)),
         }
 
 
@@ -157,7 +200,7 @@ def send_telegram_message(text: str, chat_id: str | None = None) -> dict[str, An
         return {
             "status": "fallback",
             "message_preview": text[:160],
-            "external_provider": _provider_status("audit_log", "fallback", str(exc)),
+            "external_provider": _provider_status("audit_log", "fallback", _safe_error(exc)),
         }
 
 
@@ -178,4 +221,3 @@ def get_workflow_history_provider(db: Session, user_id: int, limit: int = 20) ->
             for row in rows
         ],
     }
-

@@ -90,6 +90,18 @@ export GOOGLE_CALENDAR_CREDENTIALS_FILE="/path/to/service-account.json"
 
 For a shared calendar, grant the service account write access to the calendar and set `GOOGLE_CALENDAR_ID` to that calendar ID.
 
+Google Calendar with an OAuth client JSON:
+
+```bash
+export GOOGLE_CALENDAR_ENABLED=true
+export GOOGLE_CALENDAR_ID="your-calendar-id"
+export GOOGLE_CALENDAR_CREDENTIALS_FILE="/path/to/oauth-client.json"
+export GOOGLE_CALENDAR_TOKEN_FILE="./google-calendar-token.json"
+python scripts/google_calendar_auth.py
+```
+
+The auth script opens a browser once and writes an authorized-user token file. Keep that token file private.
+
 ## Deploy
 
 ```bash
@@ -106,6 +118,30 @@ export GOOGLE_CALENDAR_ENABLED=true
 export GOOGLE_CALENDAR_ID="your-shared-calendar-id"
 bash scripts/deploy.sh YOUR_GCP_PROJECT_ID
 ```
+
+For Google Calendar on Cloud Run, store the service-account JSON in Secret Manager and mount it during deploy:
+
+```bash
+gcloud secrets create careflow-google-calendar-key \
+  --data-file="/path/to/service-account.json"
+
+export GOOGLE_CALENDAR_ENABLED=true
+export GOOGLE_CALENDAR_ID="your-shared-calendar-id"
+export GOOGLE_CALENDAR_SECRET_NAME="careflow-google-calendar-key"
+export GOOGLE_CALENDAR_SECRET_FILE="/secrets/google-calendar/key.json"
+
+bash scripts/deploy.sh YOUR_GCP_PROJECT_ID
+```
+
+For Telegram on Cloud Run:
+
+```bash
+export TELEGRAM_ENABLED=true
+export TELEGRAM_BOT_TOKEN="your-bot-token"
+export TELEGRAM_CHAT_ID="your-chat-id"
+```
+
+Do not commit `.env`, Google credential JSON files, or generated token files.
 
 ## Architecture
 
@@ -127,4 +163,3 @@ audit.list_actions    -> SQLite audit log
    ↓
 Workflow History + Agent Tool Trace
 ```
-

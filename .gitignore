@@ -1,0 +1,10 @@
+.env
+.venv/
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+google-calendar-token.json
+*-token.json
+ppt/CareFlow_AI_Track2_Refinement_Final.pptx
+ppt/presentation_script_final.txt
